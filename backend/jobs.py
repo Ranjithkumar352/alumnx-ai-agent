@@ -197,6 +197,8 @@ def rank(jobs: list[dict], profile: dict | None, wishes: dict) -> list[dict]:
         if wishes.get("work_mode") and wishes["work_mode"] not in where:
             continue
         role, role_reason = _role_points(job["title"], roles)
+        if wishes.get("keyword") and not job.get("from_keyword") and not role_reason:
+            continue  # Found by the resume search, but not the role the user asked for.
         skill, matched, missing = _skill_points(job["skills"], profile.get("skills", []))
         experience, experience_reason, gap = _experience_points(job["experience"], years)
         if gap > MAX_EXPERIENCE_GAP:
@@ -294,7 +296,7 @@ def _explain(request: str, ranked: list[dict], profile: dict | None) -> tuple[st
         log.warning("Job reasons were not valid, showing the scoring facts instead")
     for job in ranked:
         job.setdefault("why", ". ".join(job["facts"]))
-        del job["facts"]
+        del job["facts"], job["from_keyword"]
         if not profile:
             del job["score"]  # Without a resume there is no personal fit to score.
     return message, usage
@@ -309,12 +311,16 @@ def recommend(
     calls = []
     if wishes.get("keyword"):
         calls.append(("search_jobs_by_keyword", {"keyword": wishes["keyword"], "topN": 30}))
-    elif profile:
+    if profile:
+        # Also used with a keyword: it finds close titles that an exact phrase misses.
         calls.append(("search_jobs_by_resume", {"resumeText": resume_text or profile_as_text(profile), "topN": 30}))
         # The portal's resume search can miss good titles, so search the target roles too.
-        for role in profile["target_roles"]:
+        for role in profile["target_roles"] if not wishes.get("keyword") else []:
             calls.append(("search_jobs_by_keyword", {"keyword": role, "topN": 20}))
-    found = merge_jobs([job for text in call_portal(calls) for job in read_jobs(text)])
+    found = merge_jobs([
+        {**job, "from_keyword": name == "search_jobs_by_keyword"}
+        for (name, _), text in zip(calls, call_portal(calls)) for job in read_jobs(text)
+    ])
     ranked = rank(found, profile, wishes)
     if not ranked:
         return (
