@@ -1,0 +1,25 @@
+@import "tailwindcss";
+@import "@fontsource-variable/figtree";
+
+@theme {
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --color-brand: #0f5b50;
+  --color-brand-dark: #0a443c;
+  --color-paper: #ebe7dd;
+  --color-mine: #d5f2d0;
+  --color-ink: #17302b;
+  --color-muted: #5a6b66;
+}
+
+html, body, #root { height: 100%; }
+body { color: var(--color-ink); }
+:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+
+.chat-paper {
+  background-color: var(--color-paper);
+  background-image: radial-gradient(#d9d3c4 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.typing-dot { animation: typing 1.2s infinite ease-in-out; }
+@keyframes typing { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .typing-dot { animation: none; opacity: 0.6; } }
