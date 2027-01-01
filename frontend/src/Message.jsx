@@ -38,6 +38,16 @@ function FormattedText({ text }) {
   });
 }
 
+function Ticks({ answered }) {
+  return (
+    <svg width="18" height="11" viewBox="0 0 18 11" fill="none" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"
+      stroke={answered ? "#1d8fd1" : "currentColor"} role="img" aria-label={answered ? "Answered" : "Sent"}>
+      <path d="m1 6 3.5 3.5L11.5 1.5" />
+      {answered && <path d="m8 9 .5.5L16 1.5" />}
+    </svg>
+  );
+}
+
 function JobCard({ job }) {
   const details = [job.company, job.location?.replaceAll(" | ", ", "), job.mode, job.experience].filter(Boolean);
   return (
@@ -66,7 +76,7 @@ function JobCard({ job }) {
   );
 }
 
-export default function Message({ message, onRate }) {
+export default function Message({ message, answered, onRate }) {
   const [showDetails, setShowDetails] = useState(false);
   const mine = message.role === "user";
   const usage = message.usage ?? [];
@@ -86,7 +96,10 @@ export default function Message({ message, onRate }) {
         <div className="space-y-1 leading-relaxed [overflow-wrap:anywhere]">
           {mine ? <p className="whitespace-pre-wrap">{message.content}</p> : <FormattedText text={message.content} />}
         </div>
-        <p className="mt-1 text-right text-xs text-muted">{time}</p>
+        <p className="mt-1 flex items-center justify-end gap-1 text-xs text-muted">
+          {time}
+          {mine && <Ticks answered={answered} />}
+        </p>
       </div>
 
       {message.jobs?.length > 0 && (

@@ -7,13 +7,19 @@ A WhatsApp-style chat agent for Alumnx AI Labs. It:
 - remembers past chats and shows the tokens and cost of every reply
 - gives the Alumnx team a dashboard of question types, sentiment, feedback and cost
 
+**Live app:** https://alumnx-ai-agent-pearl.vercel.app (choose "Continue as guest")
+
 ## How it works
+
+![Architecture and process flow](docs/architecture.png)
 
 1. The user sends a message from the React chat screen.
 2. Gemini 3.1 Flash-Lite reads it with the system prompt and chooses a tool: `search_knowledge_base`, `search_jobs_by_keyword` or `search_jobs_by_resume`.
 3. The search looks for matches by meaning (pgvector) and by exact words (Postgres full-text search), joins both lists by rank, and returns the best 5 chunks.
 4. Gemini writes the answer from those chunks only. If the answer is not there, it says so.
 5. The reply, its sources, and the tokens and cost of each stage are saved.
+
+An uploaded resume skips step 2, because there is nothing to choose: it goes straight to resume reading, job search and ranking.
 
 | Folder | What is inside |
 |---|---|
@@ -55,6 +61,20 @@ Users can rate a reply Happy, Neutral or Not happy (**Human Provided**). When th
 
 - **Resumes are never stored.** The file is read in memory. Emails, phone numbers and links are removed before the text goes to the AI or the jobs portal. Only key details are saved, and the user can delete them.
 - **`post_job` cannot be called.** The code allows only the two search tools.
+
+## Test results
+
+- **Search:** the right Knowledge Base text was in the top 5 chunks for 31 of 31 sample questions. Keyword search alone found 20 of the first 26.
+- **Answers:** 10 of 10 sample answers had the right facts, including questions the Knowledge Base cannot answer.
+- **Cost:** 11 real questions cost about Rs 0.82 in total, or Rs 0.07 each.
+
+**A bug this caught:** the agent added "Alumnx AI Labs" to its searches, which matched every "About Alumnx AI Labs" heading and hid the fee table. The search now ignores the company name, and the tests include such questions.
+
+## Known limits
+
+- A chat remembers its last 10 messages, plus the saved resume details.
+- Scanned (image-only) resumes cannot be read.
+- AI sentiment updates when someone opens the dashboard.
 
 ## Run it on your computer
 

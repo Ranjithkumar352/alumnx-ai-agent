@@ -25,6 +25,8 @@ answer only part of the question, answer that part and say what is missing.
 call it: ask them to upload one with the attach button, or to name a role.
 - Questions about careers, roles or Alumnx's own hiring advice are not job searches: use \
 search_knowledge_base.
+- When you search for jobs, always pass experience_years if the user mentioned their \
+experience anywhere in this chat, such as "I'm a fresher".
 - Never make up a job or a link.
 - For greetings and thanks, reply briefly without a tool. For topics unrelated to Alumnx or \
 AI careers, politely say what you can help with.
@@ -63,7 +65,9 @@ FILTERS = {
     "location": {"type": "string", "description": "One city or country, only if the user asked for it."},
     "work_mode": {"type": "string", "enum": ["remote", "hybrid", "office"],
                   "description": "Only if the user asked for it."},
-    "experience_years": {"type": "number", "description": "Only if the user said it. A fresher is 0."},
+    "experience_years": {"type": "number", "description": "The user's years of work experience, if they "
+                         "said it anywhere in this chat, even in an earlier message. A fresher, student "
+                         "or recent graduate is 0."},
 }
 KEYWORD_TOOL = types.FunctionDeclaration(
     name="search_jobs_by_keyword",

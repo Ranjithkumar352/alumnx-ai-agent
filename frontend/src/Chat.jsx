@@ -9,6 +9,14 @@ const SUGGESTIONS = [
   "Find AI Engineer jobs in Bengaluru",
 ];
 
+function shortTime(value) {
+  const date = new Date(value);
+  const isToday = date.toDateString() === new Date().toDateString();
+  return isToday
+    ? date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    : date.toLocaleDateString([], { day: "numeric", month: "short" });
+}
+
 export default function Chat({ user, isAdmin, onOpenDashboard }) {
   const [conversations, setConversations] = useState([]);
   const [openId, setOpenId] = useState(null);
@@ -147,7 +155,7 @@ export default function Chat({ user, isAdmin, onOpenDashboard }) {
   return (
     <div className="relative flex h-dvh overflow-hidden">
       <aside className={`${showList ? "flex" : "hidden"} w-full flex-col border-r border-black/10 bg-white md:flex md:w-80 md:shrink-0`}>
-        <header className="flex items-center justify-between bg-brand px-4 py-3 text-white">
+        <header className="flex min-h-16 items-center justify-between bg-brand px-4 py-3 text-white">
           <h1 className="text-lg font-bold">Alumnx AI Assistant</h1>
           {isAdmin && (
             <button type="button" onClick={onOpenDashboard} className="font-medium underline">Dashboard</button>
@@ -163,7 +171,10 @@ export default function Chat({ user, isAdmin, onOpenDashboard }) {
             <button key={item.id} type="button" onClick={() => openChat(item.id)}
               aria-current={item.id === openId ? "true" : undefined}
               className="block w-full border-b border-black/5 px-4 py-3 text-left hover:bg-black/5 aria-[current]:bg-brand/10">
-              <span className="block truncate font-medium">{item.title}</span>
+              <span className="flex items-baseline gap-2">
+                <span className="min-w-0 flex-1 truncate font-medium">{item.title}</span>
+                <span className="shrink-0 text-xs text-muted">{shortTime(item.updated_at)}</span>
+              </span>
               <span className="block truncate text-sm text-muted">{item.preview?.replaceAll("**", "")}</span>
             </button>
           ))}
@@ -181,9 +192,13 @@ export default function Chat({ user, isAdmin, onOpenDashboard }) {
       </aside>
 
       <main className={`${showList ? "hidden" : "flex"} min-w-0 flex-1 flex-col md:flex`}>
-        <header className="flex items-center gap-3 bg-brand px-4 py-3 text-white">
+        <header className="flex min-h-16 items-center gap-3 bg-brand px-4 py-2 text-white">
           <button type="button" onClick={() => setShowList(true)} className="font-medium underline md:hidden">Chats</button>
-          <h2 className="min-w-0 flex-1 truncate font-semibold">{title ?? "New chat"}</h2>
+          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-white text-lg font-bold text-brand">A</span>
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate font-semibold">{title ?? "New chat"}</h2>
+            <p className="text-sm">{sending ? "typing..." : "online"}</p>
+          </div>
           {usage.length > 0 && (
             <p className="shrink-0 text-right text-sm tabular-nums">
               <span className="hidden sm:inline">
@@ -215,7 +230,9 @@ export default function Chat({ user, isAdmin, onOpenDashboard }) {
             </div>
           )}
           <ol ref={list} aria-live="polite" className="mx-auto max-w-3xl space-y-3">
-            {messages.map((item) => <Message key={item.id} message={item} onRate={rate} />)}
+            {messages.map((item, i) => (
+              <Message key={item.id} message={item} answered={i < messages.length - 1} onRate={rate} />
+            ))}
           </ol>
           {sending && (
             <div className="mx-auto mt-3 max-w-3xl">
