@@ -17,7 +17,7 @@ function shortTime(value) {
     : date.toLocaleDateString([], { day: "numeric", month: "short" });
 }
 
-export default function Chat({ user, isAdmin, onOpenDashboard }) {
+export default function Chat({ user, onSignIn }) {
   const [conversations, setConversations] = useState([]);
   const [openId, setOpenId] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -27,6 +27,7 @@ export default function Chat({ user, isAdmin, onOpenDashboard }) {
   const [error, setError] = useState("");
   const [showList, setShowList] = useState(true); // phones show the list or the chat
   const [hasResume, setHasResume] = useState(false);
+  const [canOpenDashboard, setCanOpenDashboard] = useState(false);
   const fileInput = useRef(null);
   const list = useRef(null);
   const area = useRef(null);
@@ -37,7 +38,10 @@ export default function Chat({ user, isAdmin, onOpenDashboard }) {
 
   useEffect(() => {
     refreshList();
-    api("/me").then((me) => setHasResume(me.hasResume)).catch(() => {});
+    api("/me").then((me) => {
+      setHasResume(me.hasResume);
+      setCanOpenDashboard(me.canOpenDashboard);
+    }).catch(() => {});
   }, []);
   useEffect(() => {
     // While waiting, show the newest message. After a reply, show it from the question down.
@@ -144,7 +148,6 @@ export default function Chat({ user, isAdmin, onOpenDashboard }) {
   }
 
   async function signOut() {
-    if (user.is_anonymous && !window.confirm("Guest chats can't be recovered after you sign out. Sign out?")) return;
     const supabase = await getSupabase();
     await supabase.auth.signOut();
   }
@@ -157,8 +160,8 @@ export default function Chat({ user, isAdmin, onOpenDashboard }) {
       <aside className={`${showList ? "flex" : "hidden"} w-full flex-col border-r border-black/10 bg-white md:flex md:w-80 md:shrink-0`}>
         <header className="flex min-h-16 items-center justify-between bg-brand px-4 py-3 text-white">
           <h1 className="text-lg font-bold">Alumnx AI Assistant</h1>
-          {isAdmin && (
-            <button type="button" onClick={onOpenDashboard} className="font-medium underline">Dashboard</button>
+          {canOpenDashboard && (
+            <a href="/admin" className="font-medium underline">Dashboard</a>
           )}
         </header>
         <button type="button" onClick={newChat}
@@ -187,7 +190,10 @@ export default function Chat({ user, isAdmin, onOpenDashboard }) {
         )}
         <footer className="flex items-center justify-between gap-3 border-t border-black/10 px-4 py-3 text-sm">
           <span className="truncate text-muted">{user.email || "Guest"}</span>
-          <button type="button" onClick={signOut} className="shrink-0 font-medium text-brand underline">Sign out</button>
+          <button type="button" onClick={user.is_anonymous ? onSignIn : signOut}
+            className="shrink-0 font-medium text-brand underline">
+            {user.is_anonymous ? "Sign in" : "Sign out"}
+          </button>
         </footer>
       </aside>
 

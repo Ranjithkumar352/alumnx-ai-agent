@@ -13,7 +13,7 @@ export async function getSupabase() {
 }
 
 export async function api(path, { method = "GET", body } = {}) {
-  const { data } = await supabase.auth.getSession();
+  const { data } = await (await getSupabase()).auth.getSession();
   const isFile = body instanceof FormData;
   let reply;
   try {

@@ -9,7 +9,7 @@ from psycopg.types.json import Json
 from pydantic import BaseModel, Field
 
 from . import agent, config, dashboard, jobs, resume
-from .auth import admin_only, current_user, is_admin, signed_in
+from .auth import current_user, dashboard_access, is_admin, signed_in
 from .db import connect
 from .llm import AIBusyError
 from .pricing import cost_usd
@@ -70,7 +70,10 @@ def check_owner(db, conversation_id: UUID, user_id: str) -> dict:
 @app.get("/api/me")
 def me(account: dict = Depends(signed_in)):
     with connect() as db:
-        return {"isAdmin": is_admin(account), "hasResume": get_profile(db, account["id"]) is not None}
+        return {
+            "canOpenDashboard": config.PUBLIC_DASHBOARD or is_admin(account),
+            "hasResume": get_profile(db, account["id"]) is not None,
+        }
 
 
 @app.get("/api/conversations")
@@ -228,13 +231,13 @@ def delete_resume(user_id: str = Depends(current_user)):
     return {"hasResume": False}
 
 
-@app.get("/api/dashboard", dependencies=[Depends(admin_only)])
+@app.get("/api/dashboard", dependencies=[Depends(dashboard_access)])
 def get_dashboard(days: int = Query(default=7, ge=1, le=30)):
     with connect() as db:
-        return dashboard.summary(db, days)
+        return dashboard.summary(db, days, show_titles=not config.PUBLIC_DASHBOARD)
 
 
-@app.post("/api/dashboard/sentiment", dependencies=[Depends(admin_only)])
+@app.post("/api/dashboard/sentiment", dependencies=[Depends(dashboard_access)])
 def update_sentiment():
     """Judge the sentiment of chats whose users gave no feedback."""
     return {"evaluated": dashboard.evaluate_sentiment()}

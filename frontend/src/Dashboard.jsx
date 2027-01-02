@@ -170,6 +170,7 @@ function Chats({ rows }) {
         <thead className="text-muted">
           <tr className="border-b border-black/10">
             <th className="py-2 pr-3 font-medium">Chat</th>
+            <th className="py-2 pr-3 font-medium">Main topic</th>
             <th className="py-2 pr-3 font-medium">Last active</th>
             <th className="py-2 pr-3 text-right font-medium">Questions</th>
             <th className="py-2 pr-3 text-right font-medium">Tokens</th>
@@ -183,7 +184,8 @@ function Chats({ rows }) {
             const rating = RATINGS.find(([value]) => value === row.rating);
             return (
               <tr key={row.id} className="border-b border-black/5">
-                <td className="max-w-64 truncate py-2 pr-3" title={row.title}>{row.title}</td>
+                <td className="max-w-64 truncate py-2 pr-3" title={row.title}>{row.title ?? `Chat ${row.id}`}</td>
+                <td className="py-2 pr-3 whitespace-nowrap">{QUESTION_TYPES[row.topic] ?? row.topic}</td>
                 <td className="py-2 pr-3 whitespace-nowrap">
                   {new Date(row.updated_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
                 </td>
@@ -207,7 +209,7 @@ function Chats({ rows }) {
   );
 }
 
-export default function Dashboard({ onClose }) {
+export default function Dashboard() {
   const [days, setDays] = useState(7);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
@@ -232,7 +234,7 @@ export default function Dashboard({ onClose }) {
     <div className="h-dvh overflow-y-auto bg-[#f6f4ef]">
       <header className="bg-brand text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <button type="button" onClick={onClose} className="font-medium underline">Back to chat</button>
+          <a href="/" className="font-medium underline">Back to chat</a>
           <h1 className="flex-1 text-lg font-bold">Dashboard</h1>
           <label className="text-sm">
             Period{" "}
@@ -267,7 +269,7 @@ export default function Dashboard({ onClose }) {
               <Card title="Cost per day"><DailyCost rows={data.daily} /></Card>
               <Card title="Tokens and cost by stage"><Stages rows={data.stages} /></Card>
             </div>
-            <Card title="Chats" note="Totals for the whole chat. A user's own rating always replaces the AI's."><Chats rows={data.chats} /></Card>
+            <Card title="Chats" note="Totals for the whole chat. A user's own rating always replaces the AI's. Messages are hidden here to protect users."><Chats rows={data.chats} /></Card>
           </>
         )}
       </main>

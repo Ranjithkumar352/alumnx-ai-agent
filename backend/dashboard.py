@@ -35,6 +35,13 @@ SENTIMENT_SCHEMA = {
 def evaluate_sentiment() -> int:
     """One AI call covers many chats, which is far cheaper than judging every reply."""
     with connect() as db:
+        # Anyone can open a public dashboard, so the AI check runs at most once a minute.
+        recent = db.execute(
+            "select 1 from usage_events where stage = 'sentiment'"
+            " and created_at > now() - interval '1 minute' limit 1"
+        ).fetchone()
+        if recent:
+            return 0
         # Chats with no human feedback that are new, or changed since the last check.
         chats = db.execute(
             "select c.id from conversations c"
@@ -91,9 +98,9 @@ def evaluate_sentiment() -> int:
     return len(ratings)
 
 
-def summary(db, days: int) -> dict:
+def summary(db, days: int, show_titles: bool) -> dict:
     """Everything the dashboard shows. Days follow Indian time."""
-    period = {"days": days}
+    period = {"days": days, "show_titles": show_titles}
     start = "(date_trunc('day', now() at time zone 'Asia/Kolkata') - make_interval(days => %(days)s - 1)) at time zone 'Asia/Kolkata'"
 
     def rows(sql: str) -> list[dict]:
@@ -134,9 +141,12 @@ def summary(db, days: int) -> dict:
         ),
         # A chat's sentiment is its latest human feedback, or the AI's rating if there is none.
         "chats": rows(
-            "select c.id, c.title, c.updated_at, m.questions, u.tokens, u.cost_usd, f.rating, f.source"
+            # A title is the user's own first message, so it is hidden on a public dashboard.
+            "select left(c.id::text, 8) as id, case when %(show_titles)s then c.title end as title,"
+            " c.updated_at, m.questions, m.topic, u.tokens, u.cost_usd, f.rating, f.source"
             " from conversations c"
-            " left join lateral (select count(*) filter (where role = 'user') as questions"
+            " left join lateral (select count(*) filter (where role = 'user') as questions,"
+            "   mode() within group (order by question_type) as topic"
             "   from messages where conversation_id = c.id) m on true"
             " left join lateral (select coalesce(sum(input_tokens + output_tokens), 0) as tokens,"
             "   coalesce(sum(cost_usd), 0)::float as cost_usd"

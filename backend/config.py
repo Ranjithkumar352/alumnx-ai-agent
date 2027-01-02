@@ -19,6 +19,9 @@ DATABASE_URL = required("DATABASE_URL")
 SUPABASE_URL = required("SUPABASE_URL").rstrip("/")
 SUPABASE_PUBLISHABLE_KEY = required("SUPABASE_PUBLISHABLE_KEY")
 ALUMNX_MCP_URL = required("ALUMNX_MCP_URL")
+# The organisers asked for a dashboard that opens without a login. Set this to "false"
+# to allow only ADMIN_EMAILS. User messages are never shown while it is public.
+PUBLIC_DASHBOARD = os.getenv("PUBLIC_DASHBOARD", "true").strip().lower() != "false"
 # People who may open the dashboard, separated by commas.
 ADMIN_EMAILS = {e.strip().lower() for e in os.getenv("ADMIN_EMAILS", "").split(",") if e.strip()}
 

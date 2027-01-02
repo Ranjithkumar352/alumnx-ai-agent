@@ -7,7 +7,11 @@ A WhatsApp-style chat agent for Alumnx AI Labs. It:
 - remembers past chats and shows the tokens and cost of every reply
 - gives the Alumnx team a dashboard of question types, sentiment, feedback and cost
 
-**Live app:** https://alumnx-ai-agent-pearl.vercel.app (choose "Continue as guest")
+**Live app:** https://alumnx-ai-agent-pearl.vercel.app
+
+**Dashboard:** https://alumnx-ai-agent-pearl.vercel.app/admin
+
+Both open without a login.
 
 ## How it works
 
@@ -59,6 +63,7 @@ Users can rate a reply Happy, Neutral or Not happy (**Human Provided**). When th
 - **`gemini-embedding-001`.** It embeds many chunks in one call, which suits the limit of 30 requests a minute.
 - **The browser never touches the tables.** Row Level Security is on with no public access. Only the backend reads data, and it checks who owns each chat.
 
+- **No login, but still private.** Each visitor gets a guest account automatically, so chats are saved and nobody can open another person's. Signing in is optional. The dashboard is public for the judges, so it shows topics and numbers, never what users wrote.
 - **Resumes are never stored.** The file is read in memory. Emails, phone numbers and links are removed before the text goes to the AI or the jobs portal. Only key details are saved, and the user can delete them.
 - **`post_job` cannot be called.** The code allows only the two search tools.
 
@@ -81,7 +86,7 @@ Users can rate a reply Happy, Neutral or Not happy (**Human Provided**). When th
 You need Python 3.11+, Node.js 22+ and a free Supabase project.
 
 1. In Supabase, open **SQL Editor**, paste `db/schema.sql` and run it.
-2. In Supabase **Authentication** settings, allow anonymous sign-ins (used by "Continue as guest").
+2. In Supabase **Authentication** settings, allow anonymous sign-ins (every visitor starts as a guest).
 3. Copy `.env.example` to `.env` and fill in the values.
 4. Install and load the Knowledge Base (Windows commands):
 
@@ -106,6 +111,6 @@ npm run dev
 
 Open http://localhost:5173
 
-To open the dashboard, create an account in the app, put its email in `ADMIN_EMAILS` and restart the backend.
+The dashboard is at http://localhost:5173/admin. To limit it to your team, set `PUBLIC_DASHBOARD=false`, put their emails in `ADMIN_EMAILS` and create those accounts in the app.
 
 If your database was created before job matching was added, run `db/update_2.sql` once.

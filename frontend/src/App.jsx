@@ -1,43 +1,50 @@
-import { lazy, Suspense, useEffect, useState } from "react";
-import { api, getSupabase } from "./api.js";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { getSupabase } from "./api.js";
 import Chat from "./Chat.jsx";
 import Login from "./Login.jsx";
 
 const Dashboard = lazy(() => import("./Dashboard.jsx"));
+const loading = <p className="p-8 text-center text-muted">Loading...</p>;
 
-function Home({ user }) {
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [page, setPage] = useState("chat");
-
-  useEffect(() => { api("/me").then((me) => setIsAdmin(me.isAdmin)).catch(() => {}); }, []);
-
-  if (page === "dashboard") {
-    return (
-      <Suspense fallback={<p className="p-8 text-center text-muted">Loading...</p>}>
-        <Dashboard onClose={() => setPage("chat")} />
-      </Suspense>
-    );
-  }
-  return <Chat user={user} isAdmin={isAdmin} onOpenDashboard={() => setPage("dashboard")} />;
-}
-
-export default function App() {
+function ChatPage() {
   const [session, setSession] = useState(undefined); // undefined = still checking
+  const [showLogin, setShowLogin] = useState(false);
   const [error, setError] = useState("");
+  const startingGuest = useRef(false);
 
   useEffect(() => {
     let subscription;
     getSupabase()
       .then((supabase) => {
-        const listener = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+        const listener = supabase.auth.onAuthStateChange((event, next) => {
+          setSession(next);
+          if (event === "SIGNED_IN" && !next.user.is_anonymous) setShowLogin(false);
+        });
         subscription = listener.data.subscription;
       })
       .catch((err) => setError(err.message));
     return () => subscription?.unsubscribe();
   }, []);
 
+  // No login is needed: each new visitor gets a private guest account automatically.
+  useEffect(() => {
+    if (session !== null || startingGuest.current) return;
+    startingGuest.current = true;
+    getSupabase()
+      .then((supabase) => supabase.auth.signInAnonymously())
+      .then(({ error: problem }) => { if (problem) throw problem; })
+      .catch(() => setShowLogin(true)) // such as too many new guests from one network
+      .finally(() => { startingGuest.current = false; });
+  }, [session]);
+
   if (error) return <p className="p-8 text-center">{error}</p>;
-  if (session === undefined) return <p className="p-8 text-center text-muted">Loading...</p>;
+  if (showLogin) return <Login onGuest={session ? () => setShowLogin(false) : null} />;
+  if (!session) return loading;
   // The key gives each person a fresh screen when accounts change.
-  return session ? <Home key={session.user.id} user={session.user} /> : <Login />;
+  return <Chat key={session.user.id} user={session.user} onSignIn={() => setShowLogin(true)} />;
+}
+
+export default function App() {
+  const isDashboard = /^\/(admin|dashboard)\/?$/.test(window.location.pathname);
+  return isDashboard ? <Suspense fallback={loading}><Dashboard /></Suspense> : <ChatPage />;
 }

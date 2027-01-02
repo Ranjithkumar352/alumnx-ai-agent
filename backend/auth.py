@@ -30,6 +30,8 @@ def is_admin(account: dict) -> bool:
     return not account.get("is_anonymous") and (account.get("email") or "").lower() in config.ADMIN_EMAILS
 
 
-def admin_only(account: dict = Depends(signed_in)) -> None:
-    if not is_admin(account):
+def dashboard_access(authorization: str = Header(default="")) -> None:
+    if config.PUBLIC_DASHBOARD:
+        return
+    if not is_admin(signed_in(authorization)):
         raise HTTPException(403, "Only the Alumnx team can open the dashboard.")

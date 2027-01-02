@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { getSupabase } from "./api.js";
 
-export default function Login() {
+// onGuest returns to a guest chat that is already open.
+export default function Login({ onGuest }) {
   const [creating, setCreating] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -18,8 +19,10 @@ export default function Login() {
       const { data, error: problem } = await action(auth);
       if (problem) throw problem;
       if (!data.session) setNotice("Check your email to confirm your account, then sign in.");
+      return Boolean(data.session);
     } catch (err) {
       setError(err.message);
+      return false;
     } finally {
       setBusy(false);
     }
@@ -41,12 +44,12 @@ export default function Login() {
         <button
           type="button"
           disabled={busy}
-          onClick={() => run((auth) => auth.signInAnonymously())}
+          onClick={() => (onGuest ? onGuest() : run((auth) => auth.signInAnonymously()).then((ok) => ok && window.location.reload()))}
           className="mt-6 w-full rounded-lg bg-brand py-2.5 font-semibold text-white hover:bg-brand-dark disabled:opacity-60"
         >
           Continue as guest
         </button>
-        <p className="mt-2 text-sm text-muted">Guest chats stay on this device only.</p>
+        <p className="mt-2 text-sm text-muted">Guest chats stay on this device, and don't move to an account.</p>
         <form onSubmit={submit} className="mt-6 space-y-3 border-t border-black/10 pt-5">
           <label className="block text-sm font-medium">
             Email
